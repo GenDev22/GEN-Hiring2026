@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --canvas: #f7f4ed;
+  --card: #ffffff;
+  --ink: #292b29;
+  --muted: #777a75;
+  --line: #eae6de;
+  --plum: #6e4d7d;
+  --forest: #296653;
+  --teal: #337d73;
+  --amber: #ad6e29;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  min-height: 100vh;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+::selection { background: #e9dced; color: #432e4f; }
+:focus-visible { outline: 3px solid rgba(110, 77, 125, .32); outline-offset: 2px; }
+
+@layer components {
+  .app-card { @apply rounded-2xl border border-line bg-white shadow-card; }
+  .quiet-button { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm font-medium text-ink transition hover:bg-stone-50 disabled:pointer-events-none disabled:opacity-50; }
+  .input-control { @apply w-full rounded-xl border border-[#dedbd3] bg-white px-3.5 py-2.5 text-sm text-ink outline-none placeholder:text-[#9b9b96] focus:border-plum focus:ring-2 focus:ring-plum/15; }
+  .field-label { @apply mb-1.5 block text-[12px] font-semibold tracking-[.01em] text-[#555852]; }
+  .table-header { @apply bg-[#faf9f6] text-[11px] font-semibold uppercase tracking-[.08em] text-[#85877f]; }
+  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[.12em] text-[#898a83]; }
+}
+
+/* Custom scrollbar kept subtle for long directories and drawers. */
+* { scrollbar-width: thin; scrollbar-color: #d8d2c9 transparent; }
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-thumb { background: #d8d2c9; border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+
+.skeleton {
+  background: linear-gradient(90deg, #f2f0ea 25%, #faf9f6 45%, #f2f0ea 65%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer { to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
