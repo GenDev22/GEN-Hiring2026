@@ -18,7 +18,7 @@ import type { Student, StudentInput } from "@/lib/types";
 
 const PAGE_SIZE = 8;
 
-export function StudentsView({ onOpenStudent, search, onSearchChange }: { onOpenStudent: (id: string) => void; onNavigate: (view: "overview" | "students" | "attendance" | "batches" | "teachers" | "fees" | "whatsapp" | "academics" | "reports" | "settings") => void; search: string; onSearchChange: (value: string) => void }) {
+export function StudentsView({ onOpenStudent, search, onSearchChange, autoOpenAdd = false, onAutoOpenAddHandled }: { onOpenStudent: (id: string) => void; onNavigate: (view: "overview" | "students" | "attendance" | "batches" | "teachers" | "fees" | "whatsapp" | "academics" | "reports" | "settings") => void; search: string; onSearchChange: (value: string) => void; autoOpenAdd?: boolean; onAutoOpenAddHandled?: () => void }) {
   const { data, addStudent, updateStudent, archiveStudent } = useWorkspace();
   const [statusFilter, setStatusFilter] = useState("all");
   const [batchFilter, setBatchFilter] = useState("all");
@@ -84,7 +84,7 @@ export function StudentsView({ onOpenStudent, search, onSearchChange }: { onOpen
       {filteredStudents.length > 0 ? <div className="flex flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"><p className="text-[10px] text-muted">Showing <span className="font-semibold text-ink">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredStudents.length)}</span> of <span className="font-semibold text-ink">{filteredStudents.length}</span> students</p><div className="flex items-center gap-2"><Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}><ChevronLeft size={13} />Previous</Button><span className="px-1 text-[10px] text-muted">Page {page} of {pageCount}</span><Button variant="secondary" size="sm" disabled={page >= pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}>Next<ChevronRight size={13} /></Button></div></div> : null}
     </Card>
 
-    <StudentEditor key={`${editorOpen ? "open" : "closed"}:${editingStudent?.id ?? "new"}`} open={editorOpen} student={editingStudent} onOpenChange={setEditorOpen} onSave={async (input) => { if (editingStudent) await updateStudent(editingStudent.id, input); else await addStudent(input); }} />
+    <StudentEditor key={`${editorOpen || autoOpenAdd ? "open" : "closed"}:${autoOpenAdd ? "new" : editingStudent?.id ?? "new"}`} open={editorOpen || autoOpenAdd} student={autoOpenAdd ? null : editingStudent} onOpenChange={(open) => { setEditorOpen(open); if (!open) onAutoOpenAddHandled?.(); }} onSave={async (input) => { const student = autoOpenAdd ? null : editingStudent; if (student) await updateStudent(student.id, input); else await addStudent(input); }} />
     <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
   </div>;
 }

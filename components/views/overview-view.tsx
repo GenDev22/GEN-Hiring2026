@@ -1,152 +1,295 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, ArrowRight, BellRing, BookOpenCheck, CalendarClock, CircleCheck, MessageCircle, Plus, ReceiptText, UsersRound, WalletCards, TrendingUp, ClipboardCheck } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { ReactNode } from "react";
+import {
+  ArrowRight, CalendarDays, CircleCheck, ClipboardCheck, Clock3,
+  MessageCircle, ReceiptText, UserRoundPlus, UsersRound, WalletCards,
+} from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/patterns";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, Metric, StatusBadge } from "@/components/ui/patterns";
-import { formatDate, formatINR, dateInIndia } from "@/lib/format";
 import { calculateFeeTotals } from "@/lib/domain";
+import { dateInIndia, formatDate, formatDateLong, formatINR } from "@/lib/format";
 import { useWorkspace } from "@/lib/workspace-context";
 import type { ViewKey } from "@/components/app-shell";
 
-export function OverviewView({ onNavigate, onOpenStudent, onOpenNotifications }: { onNavigate: (view: ViewKey) => void; onOpenStudent: (id: string) => void; onOpenNotifications: () => void }) {
+export function OverviewView({ onNavigate, onOpenStudent, onAddStudent }: {
+  onNavigate: (view: ViewKey) => void;
+  onOpenStudent: (id: string) => void;
+  onAddStudent: () => void;
+}) {
   const { data } = useWorkspace();
   const today = dateInIndia();
-  const todayAttendance = data.attendance.filter((record) => record.date.slice(0, 10) === today);
-  const present = todayAttendance.filter((record) => record.status === "present" || record.status === "late").length;
-  const attendanceRate = todayAttendance.length ? Math.round((present / todayAttendance.length) * 100) : 0;
-  const activeStudents = data.students.filter((student) => student.status === "active").length;
-  const collectedThisMonth = data.payments.filter((payment) => payment.status === "paid" && payment.paidAt.slice(0, 7) === today.slice(0, 7)).reduce((sum, payment) => sum + payment.amountMinor, 0);
-  const { outstandingMinor } = calculateFeeTotals(data.fees);
-  const dueFamilies = data.fees.filter((fee) => fee.paidMinor < fee.amountMinor).length;
-  const collectionTarget = Math.max(collectedThisMonth + outstandingMinor, 1);
-  const collectionPercent = Math.min(Math.round((collectedThisMonth / collectionTarget) * 100), 100);
-  const chartData = Array.from({ length: 7 }, (_, index) => {
+  const monthKey = today.slice(0, 7);
+  const studentById = new Map(data.students.map((student) => [student.id, student]));
+  const eligibleStudents = data.students.filter((student) => student.status !== "inactive");
+  const todayAttendance = data.attendance.filter((record) => {
+    if (record.date.slice(0, 10) !== today) return false;
+    return studentById.get(record.studentId)?.status !== "inactive";
+  });
+  const presentToday = todayAttendance.filter((record) => record.status === "present" || record.status === "late").length;
+  const absentToday = todayAttendance.filter((record) => record.status === "absent").length;
+  const onLeaveToday = todayAttendance.filter((record) => record.status === "leave").length;
+  const attendanceRate = eligibleStudents.length ? Math.round((presentToday / eligibleStudents.length) * 100) : 0;
+  const activeBatches = data.batches.filter((batch) => batch.status === "active");
+  const batchesAwaitingAttendance = activeBatches.filter((batch) => !todayAttendance.some((record) => record.batchId === batch.id)).length;
+
+  const paidPayments = data.payments.filter((payment) => payment.status === "paid" && payment.amountMinor > 0);
+  const paymentsToday = paidPayments.filter((payment) => payment.paidAt.slice(0, 10) === today);
+  const paymentsThisMonth = paidPayments.filter((payment) => payment.paidAt.slice(0, 7) === monthKey);
+  const collectedToday = paymentsToday.reduce((sum, payment) => sum + payment.amountMinor, 0);
+  const collectedThisMonth = paymentsThisMonth.reduce((sum, payment) => sum + payment.amountMinor, 0);
+  const feeTotals = calculateFeeTotals(data.fees);
+  const monthFees = data.fees.filter((fee) => fee.dueDate.slice(0, 7) === monthKey);
+  const monthlyFeeTotals = calculateFeeTotals(monthFees);
+  const openFees = data.fees.filter((fee) => fee.paidMinor < fee.amountMinor);
+  const studentsWithDues = new Set(openFees.map((fee) => fee.studentId)).size;
+  const collectionRate = monthlyFeeTotals.billedMinor ? Math.round((monthlyFeeTotals.collectedMinor / monthlyFeeTotals.billedMinor) * 100) : 0;
+
+  function amountForDate(date: string): number {
+    return paidPayments
+      .filter((payment) => payment.paidAt.slice(0, 10) === date)
+      .reduce((sum, payment) => sum + payment.amountMinor, 0);
+  }
+
+  const collectionTrend = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(`${today}T12:00:00`);
     date.setDate(date.getDate() - (6 - index));
-    const dateKey = dateInIndia(date);
-    const records = data.attendance.filter((record) => record.date.slice(0, 10) === dateKey);
-    return { day: new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" }).format(date), rate: records.length ? Math.round((records.filter((record) => record.status === "present" || record.status === "late").length / records.length) * 100) : 0, count: records.length };
+    const key = dateInIndia(date);
+    return {
+      day: index === 6 ? "Today" : new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" }).format(date),
+      amountMinor: amountForDate(key),
+      date: key,
+    };
   });
-  const latestPayments = [...data.payments].filter((payment) => payment.status === "paid").sort((a, b) => b.paidAt.localeCompare(a.paidAt)).slice(0, 5);
-  const upcomingTests = data.tests.filter((test) => test.status !== "published").sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
-  const pending = data.notifications.filter((item) => item.status === "queued" || item.status === "previewed").length;
+  const lastWeekCollection = collectionTrend.reduce((sum, day) => sum + day.amountMinor, 0);
+  const previousWeekCollection = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(`${today}T12:00:00`);
+    date.setDate(date.getDate() - (13 - index));
+    return amountForDate(dateInIndia(date));
+  }).reduce((sum, amount) => sum + amount, 0);
+  const collectionChange = previousWeekCollection
+    ? `${lastWeekCollection >= previousWeekCollection ? "+" : ""}${Math.round(((lastWeekCollection - previousWeekCollection) / previousWeekCollection) * 100)}% vs last week`
+    : lastWeekCollection ? "Payments this week" : "No recent payments";
 
-  return <div>
-    <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <div className="mb-1.5 flex items-center gap-2"><span className="eyebrow">THURSDAY, {formatDate(today).toUpperCase()}</span><span className="h-px w-8 bg-[#d8d2c9]" /><span className="text-[10px] font-medium text-[#86877f]">{data.institution.academicYear} academic year</span></div>
-        <h1 className="text-[26px] font-bold tracking-[-.05em] text-ink sm:text-[32px]">Good morning, Ananya <span aria-hidden="true">☀️</span></h1>
-        <p className="mt-1.5 text-[13px] text-muted">Here’s what’s happening at <span className="font-semibold text-[#555852]">{data.institution.name}</span> today.</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => onNavigate("attendance")}><ClipboardCheck size={15} /> Mark attendance</Button>
-        <Button onClick={() => onNavigate("students")}><Plus size={16} /> Add student</Button>
-      </div>
+  const recentPayments = [...paidPayments]
+    .sort((a, b) => b.paidAt.localeCompare(a.paidAt))
+    .slice(0, 4);
+
+  const gradeGroups = [
+    { label: "Class 1–3", min: 1, max: 3, color: "bg-middy" },
+    { label: "Class 4–6", min: 4, max: 6, color: "bg-composer" },
+    { label: "Class 7–9", min: 7, max: 9, color: "bg-mulberry" },
+    { label: "Class 10–12", min: 10, max: 12, color: "bg-mulberry" },
+  ].map((group) => {
+    const groupStudentIds = new Set(data.students.filter((student) => {
+      const grade = Number.parseInt(student.grade.match(/\d+/)?.[0] ?? "0", 10);
+      return grade >= group.min && grade <= group.max;
+    }).map((student) => student.id));
+    const groupFees = monthFees.filter((fee) => groupStudentIds.has(fee.studentId));
+    const billed = groupFees.reduce((sum, fee) => sum + fee.amountMinor, 0);
+    const collected = groupFees.reduce((sum, fee) => sum + Math.min(fee.amountMinor, fee.paidMinor), 0);
+    return { ...group, billed, percentage: billed ? Math.min(100, Math.round((collected / billed) * 100)) : 0 };
+  });
+
+  const nextDueFee = [...openFees]
+    .filter((fee) => fee.dueDate >= today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+  const dueDateFees = nextDueFee ? openFees.filter((fee) => fee.dueDate === nextDueFee.dueDate) : [];
+  const upcomingEvents = [
+    ...data.tests
+      .filter((test) => test.status === "upcoming" && test.date >= today)
+      .map((test) => ({
+        id: test.id,
+        date: test.date,
+        title: test.name,
+        subtitle: `${test.subject} · ${data.batches.find((batch) => batch.id === test.batchId)?.name ?? "Batch to be confirmed"}`,
+      })),
+    ...data.announcements
+      .filter((announcement) => announcement.status === "queued" && announcement.createdAt.slice(0, 10) > today)
+      .map((announcement) => ({
+        id: announcement.id,
+        date: announcement.createdAt.slice(0, 10),
+        title: announcement.title,
+        subtitle: `Queued announcement · ${announcement.audience}`,
+      })),
+    ...(nextDueFee ? [{
+      id: `fee-${nextDueFee.id}`,
+      date: nextDueFee.dueDate,
+      title: "Fee follow-up due",
+      subtitle: `${dueDateFees.length} installment${dueDateFees.length === 1 ? "" : "s"} · ${formatINR(dueDateFees.reduce((sum, fee) => sum + Math.max(0, fee.amountMinor - fee.paidMinor), 0))} outstanding`,
+    }] : []),
+  ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+
+  const newThisMonth = data.students.filter((student) => student.joinedOn.slice(0, 7) === monthKey).length;
+  const totalStudentNote = newThisMonth ? `${newThisMonth} new this month` : "Current institute roster";
+
+  return <div className="pb-2">
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <div><h2 className="text-[16px] font-semibold tracking-[-.03em] text-ink">Today at a glance</h2><p className="mt-0.5 text-[10px] text-muted">{formatDateLong(today)} · Your institute, at a glance.</p></div>
+      <Badge tone="neutral" className="border border-line bg-neutral-light px-3 py-1.5 text-[10px]">Today</Badge>
     </div>
 
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric label="Active students" value={String(activeStudents)} change="This academic year" tone="plum" icon={<UsersRound size={17} />} />
-      <Metric label="Present today" value={`${present} / ${todayAttendance.length || activeStudents}`} change={todayAttendance.length ? `${attendanceRate}% attendance` : "Not marked yet"} tone="green" icon={<CircleCheck size={17} />} />
-      <Metric label="Collected this month" value={formatINR(collectedThisMonth, true)} change="Payments received" tone="teal" icon={<WalletCards size={17} />} />
-      <Metric label="Outstanding dues" value={formatINR(outstandingMinor, true)} change={`${dueFamilies} fee ledgers`} tone="amber" icon={<ReceiptText size={17} />} />
+      <MetricTile label="Total students" value={String(data.students.length)} note={totalStudentNote} tone="plum" icon={<UsersRound size={17} />} />
+      <MetricTile label="Present today" value={todayAttendance.length ? `${attendanceRate}%` : "—"} note={todayAttendance.length ? `${presentToday} of ${eligibleStudents.length} students` : "No roll call yet"} tone="green" icon={<CircleCheck size={17} />} />
+      <MetricTile label="Fees collected" value={formatINR(collectedToday)} note={`${paymentsToday.length} receipt${paymentsToday.length === 1 ? "" : "s"} today`} tone="teal" icon={<WalletCards size={17} />} />
+      <MetricTile label="Fees outstanding" value={formatINR(feeTotals.outstandingMinor)} note={studentsWithDues ? `${studentsWithDues} students to follow up` : "No open balances"} tone="amber" icon={<ReceiptText size={17} />} />
     </div>
 
-    <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.85fr)]">
-      <Card className="overflow-hidden">
-        <CardHeader className="pb-0"><div><CardTitle>Attendance pulse</CardTitle><p className="mt-1 text-[11px] text-muted">Student check-ins over the last 7 days</p></div><Badge tone="green"><span className="mr-1.5 size-1.5 rounded-full bg-forest" />{attendanceRate}% today</Badge></CardHeader>
-        <CardContent className="px-2 pb-3 pt-4 sm:px-4">
-          <div className="h-[232px] w-full" role="img" aria-label="Attendance trend chart for the last seven days">
+    <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.42fr)_minmax(360px,.95fr)]">
+      <Card className="min-w-0 overflow-hidden">
+        <CardHeader className="pb-0">
+          <div><CardTitle>Fee collection</CardTitle><p className="mt-1 text-[10px] text-muted">Payments received over the last 7 days</p></div>
+          <Badge tone={!lastWeekCollection && !previousWeekCollection ? "neutral" : lastWeekCollection >= previousWeekCollection ? "green" : "amber"}>{collectionChange}</Badge>
+        </CardHeader>
+        <CardContent className="pb-4 pt-3">
+          <div className="px-1"><div className="text-[24px] font-bold tracking-[-.045em] text-ink sm:text-[26px]">{formatINR(collectedThisMonth)}</div><p className="mt-0.5 text-[10px] text-muted">Collected this month</p></div>
+          <div className="mt-2 h-[166px] w-full" role="img" aria-label="Fee collections over the last seven days">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-                <defs><linearGradient id="attendanceFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#6E4D7D" stopOpacity={0.18} /><stop offset="95%" stopColor="#6E4D7D" stopOpacity={0.015} /></linearGradient></defs>
-                <CartesianGrid vertical={false} stroke="#efede7" strokeDasharray="3 5" />
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "#9a9b94", fontSize: 10 }} dy={8} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: "#9a9b94", fontSize: 10 }} domain={[50, 100]} tickFormatter={(value) => `${value}%`} />
-                <Tooltip cursor={{ stroke: "#d9d1df", strokeDasharray: "4 4" }} contentStyle={{ border: "1px solid #eae6de", borderRadius: 12, boxShadow: "0 8px 22px rgba(41,43,41,.08)", fontSize: 11 }} formatter={(value, _name, payload) => [`${value}% · ${payload.payload.count} students`, "Attendance"]} />
-                <Area type="monotone" dataKey="rate" stroke="#6E4D7D" strokeWidth={2.5} fill="url(#attendanceFill)" activeDot={{ r: 4, fill: "#6E4D7D", stroke: "#fff", strokeWidth: 2 }} />
-              </AreaChart>
+              <BarChart data={collectionTrend} margin={{ top: 8, right: 8, left: 2, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="#4d3e50" strokeDasharray="3 5" />
+                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "#c7bbce", fontSize: 9 }} dy={7} />
+                <YAxis hide />
+                <Tooltip
+                  cursor={{ fill: "rgba(168, 135, 206, .1)" }}
+                  contentStyle={{ backgroundColor: "#292631", border: "1px solid #4d3e50", borderRadius: 10, color: "#f7f3f9", boxShadow: "0 12px 28px rgba(0,0,0,.3)", fontSize: 11 }}
+                  formatter={(value) => [formatINR(Number(value)), "Collected"]}
+                  labelFormatter={(label, payload) => payload?.[0]?.payload?.date ? formatDate(payload[0].payload.date, { year: "numeric" }) : label}
+                />
+                <Bar dataKey="amountMinor" radius={[7, 7, 2, 2]} maxBarSize={44}>
+                  {collectionTrend.map((day, index) => <Cell key={day.date} fill={index === collectionTrend.length - 1 ? "#a887ce" : "#7b6e7f"} />)}
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-1 flex items-center justify-between border-t border-[#f1efe9] px-3 pt-3 text-[10px] text-muted"><span><span className="mr-1.5 inline-block size-2 rounded-full bg-plum" />Daily attendance rate</span><button onClick={() => onNavigate("attendance")} className="inline-flex items-center gap-1 font-semibold text-plum hover:underline">View attendance <ArrowRight size={12} /></button></div>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader><div><CardTitle>Fee collection</CardTitle><p className="mt-1 text-[11px] text-muted">This month at a glance</p></div><button onClick={() => onNavigate("fees")} className="rounded-lg p-1.5 text-[#96978f] hover:bg-[#f6f4ef] hover:text-plum" aria-label="Open fee details"><ArrowUpRight size={16} /></button></CardHeader>
-        <CardContent className="pb-5 pt-1">
-          <div className="flex items-center gap-5 py-3">
-            <div className="relative flex size-[118px] shrink-0 items-center justify-center">
-              <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#f1eee7" strokeWidth="9" /><circle cx="50" cy="50" r="42" fill="none" stroke="#337D73" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(collectionPercent / 100) * 263.9} 263.9`} /></svg>
-              <div className="absolute text-center"><div className="text-xl font-bold tracking-[-.04em] text-ink">{collectionPercent}%</div><div className="mt-0.5 text-[9px] font-medium text-muted">of billed</div></div>
+      <Card className="min-w-0">
+        <CardHeader className="pb-0">
+          <div><CardTitle>Attendance today</CardTitle><p className="mt-1 text-[10px] text-muted">A quick pulse across your classes</p></div>
+          <Badge tone="teal">{activeBatches.length} active batches</Badge>
+        </CardHeader>
+        <CardContent className="pb-4 pt-4">
+          <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+            <div className="relative size-[116px] shrink-0" role="img" aria-label={`${attendanceRate}% attendance today`}>
+              <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#4d3e50" strokeWidth="10" />
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#a887ce" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(attendanceRate / 100) * 263.9} 263.9`} />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-[21px] font-bold tracking-[-.05em] text-ink">{todayAttendance.length ? `${attendanceRate}%` : "—"}</span><span className="mt-0.5 text-[9px] text-muted">present</span></div>
             </div>
-            <div className="min-w-0 flex-1 space-y-4">
-              <div><div className="mb-1 flex items-center gap-1.5 text-[10px] text-muted"><span className="size-1.5 rounded-full bg-teal" />Collected</div><div className="text-[16px] font-bold tracking-[-.03em]">{formatINR(collectedThisMonth, true)}</div></div>
-              <div><div className="mb-1 flex items-center gap-1.5 text-[10px] text-muted"><span className="size-1.5 rounded-full bg-[#d7c4ab]" />Still due</div><div className="text-[16px] font-bold tracking-[-.03em]">{formatINR(outstandingMinor, true)}</div></div>
+            <div className="w-full min-w-0 flex-1 space-y-3">
+              <AttendanceLine label="Present" count={presentToday} tone="green" />
+              <AttendanceLine label="Absent" count={absentToday} tone="red" />
+              <AttendanceLine label="On leave" count={onLeaveToday} tone="amber" />
             </div>
           </div>
-          <div className="rounded-xl bg-[#f5f3ed] p-3"><div className="flex items-center justify-between text-[10px]"><span className="font-medium text-[#6e706a]">Open fee ledgers</span><span className="font-bold text-ink">{dueFamilies} students</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e5e1d8]"><div className="h-full rounded-full bg-teal" style={{ width: `${collectionPercent}%` }} /></div></div>
-          <Button variant="secondary" className="mt-3 w-full" onClick={() => onNavigate("fees")}>Open fee overview <ArrowRight size={14} /></Button>
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+            <p className="text-[9px] text-muted">{batchesAwaitingAttendance ? `${batchesAwaitingAttendance} ${batchesAwaitingAttendance === 1 ? "batch" : "batches"} still need attendance` : "All active batches have checked in"}</p>
+            <button onClick={() => onNavigate("attendance")} className="inline-flex shrink-0 items-center gap-1 text-[9px] font-semibold text-plum hover:underline">Open roll call <ArrowRight size={12} /></button>
+          </div>
         </CardContent>
       </Card>
     </div>
 
-    <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)]">
-      <div className="space-y-4">
-        <Card>
-          <CardHeader className="pb-4"><div><CardTitle>Quick actions</CardTitle><p className="mt-1 text-[11px] text-muted">A few useful things to move forward</p></div><span className="flex size-8 items-center justify-center rounded-lg bg-[#fbf1e4] text-amber"><SparkleIcon /></span></CardHeader>
-          <CardContent className="grid grid-cols-2 gap-2.5 pb-5 sm:grid-cols-4">
-            <QuickAction label="Add a student" detail="Create a profile" icon={<UsersRound size={17} />} onClick={() => onNavigate("students")} />
-            <QuickAction label="Take roll call" detail="Record attendance" icon={<ClipboardCheck size={17} />} onClick={() => onNavigate("attendance")} />
-            <QuickAction label="Record payment" detail="Update a fee ledger" icon={<WalletCards size={17} />} onClick={() => onNavigate("fees")} />
-            <QuickAction label="Send an update" detail="Preview a message" icon={<MessageCircleIcon />} onClick={() => onNavigate("whatsapp")} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-3"><div><CardTitle>Recent payments</CardTitle><p className="mt-1 text-[11px] text-muted">Latest receipts recorded by your team</p></div><button onClick={() => onNavigate("fees")} className="inline-flex items-center gap-1 text-[11px] font-semibold text-plum hover:underline">All payments <ArrowRight size={13} /></button></CardHeader>
-          <CardContent className="px-0 pb-1">
-            {latestPayments.length ? <div className="overflow-x-auto"><table className="w-full min-w-[450px] text-left"><thead><tr className="table-header"><th className="px-5 py-2.5">Student</th><th className="px-4 py-2.5">Date</th><th className="px-4 py-2.5">Method</th><th className="px-5 py-2.5 text-right">Amount</th></tr></thead><tbody>
-              {latestPayments.map((payment) => {
-                const student = data.students.find((item) => item.id === payment.studentId);
-                return <tr key={payment.id} className="border-t border-[#f1efe9] hover:bg-[#fdfcf9]"><td className="px-5 py-3"><button onClick={() => student && onOpenStudent(student.id)} className="flex items-center gap-2.5 text-left"><Avatar name={student?.name ?? "Student"} size="sm" /><span><span className="block text-[11px] font-semibold text-ink">{student?.name ?? "Student"}</span><span className="mt-0.5 block text-[9px] text-muted">{student?.admissionNo}</span></span></button></td><td className="px-4 py-3 text-[10px] text-[#696b65]">{formatDate(payment.paidAt)}</td><td className="px-4 py-3"><span className="rounded-md bg-[#f6f4ef] px-2 py-1 text-[9px] font-medium text-[#666962]">{payment.method}</span></td><td className="px-5 py-3 text-right text-[11px] font-bold">{formatINR(payment.amountMinor)}</td></tr>;
-              })}
-            </tbody></table></div> : <div className="px-5 py-8 text-center text-xs text-muted">Payment records will appear here.</div>}
-          </CardContent>
-        </Card>
-      </div>
-      <div className="space-y-4">
-        <Card>
-          <CardHeader className="pb-3"><div><CardTitle>Needs your attention</CardTitle><p className="mt-1 text-[11px] text-muted">Small follow-ups, all in one place</p></div><span className="flex size-8 items-center justify-center rounded-lg bg-[#fbf1e4] text-amber"><BellRing size={16} /></span></CardHeader>
-          <CardContent className="space-y-2 pb-4">
-            <button onClick={() => onNavigate("fees")} className="flex w-full items-center gap-3 rounded-xl border border-[#f0e8dc] bg-[#fffcf6] p-3 text-left transition hover:border-[#e3cfb6]"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f8ecdd] text-amber"><ArrowDownRight size={16} /></span><span className="min-w-0 flex-1"><span className="block text-[11px] font-semibold">Fees need a follow-up</span><span className="mt-0.5 block text-[10px] text-muted">{dueFamilies} installment{dueFamilies === 1 ? "" : "s"} are still open.</span></span><ArrowRight size={14} className="text-[#a7a49d]" /></button>
-            <button onClick={() => { onOpenNotifications(); }} className="flex w-full items-center gap-3 rounded-xl border border-[#eae2ee] bg-[#fcf9fc] p-3 text-left transition hover:border-[#d8c7df]"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f1eaf3] text-plum"><MessageCircleIcon /></span><span className="min-w-0 flex-1"><span className="block text-[11px] font-semibold">Parent messages to review</span><span className="mt-0.5 block text-[10px] text-muted">{pending} message{pending === 1 ? "" : "s"} in the safe preview queue.</span></span><ArrowRight size={14} className="text-[#a7a49d]" /></button>
-            <button onClick={() => onNavigate("academics")} className="flex w-full items-center gap-3 rounded-xl border border-[#e7ebe2] bg-[#fbfcf8] p-3 text-left transition hover:border-[#d5e1d0]"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#e9f1e8] text-forest"><BookOpenCheck size={16} /></span><span className="min-w-0 flex-1"><span className="block text-[11px] font-semibold">{data.tests.filter((test) => test.status === "marks_due").length} test result{data.tests.filter((test) => test.status === "marks_due").length === 1 ? "" : "s"} to finish</span><span className="mt-0.5 block text-[10px] text-muted">Enter marks and share progress with families.</span></span><ArrowRight size={14} className="text-[#a7a49d]" /></button>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2"><div><CardTitle>Upcoming tests</CardTitle><p className="mt-1 text-[11px] text-muted">Make time for the next milestones</p></div><CalendarClock size={17} className="text-[#92938b]" /></CardHeader>
-          <CardContent className="pb-3">
-            {upcomingTests.length ? <div className="divide-y divide-[#f1efe9]">{upcomingTests.map((test) => {
-              const batch = data.batches.find((item) => item.id === test.batchId);
-              const teacher = data.teachers.find((item) => item.id === batch?.teacherId);
-              return <div key={test.id} className="flex items-center gap-3 py-3 first:pt-2"><div className="flex size-10 shrink-0 flex-col items-center justify-center rounded-xl bg-[#f5f2ed] text-center"><span className="text-[13px] font-bold leading-none">{new Intl.DateTimeFormat("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(`${test.date}T12:00:00`))}</span><span className="mt-1 text-[8px] font-semibold uppercase text-[#898a83]">{new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(new Date(`${test.date}T12:00:00`))}</span></div><div className="min-w-0 flex-1"><div className="truncate text-[11px] font-semibold">{test.name}</div><div className="mt-0.5 truncate text-[10px] text-muted">{batch?.name ?? test.subject} · {teacher?.name ?? test.subject}</div></div><StatusBadge status={test.status} /></div>;
-            })}</div> : <div className="py-6 text-center text-xs text-muted">No tests coming up. Add one in Academics.</div>}
-            <button onClick={() => onNavigate("academics")} className="mt-1 flex w-full items-center justify-center gap-1 border-t border-[#f1efe9] pt-3 text-[10px] font-semibold text-plum hover:underline">Open academic planner <ArrowRight size={12} /></button>
-          </CardContent>
-        </Card>
-      </div>
+    <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.42fr)_minmax(360px,.95fr)]">
+      <Card className="min-w-0 overflow-hidden">
+        <CardHeader className="pb-3">
+          <div><CardTitle>Recent fee payments</CardTitle><p className="mt-1 text-[10px] text-muted">The latest receipts in your ledger</p></div>
+          <button onClick={() => onNavigate("fees")} className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-plum hover:underline">View all <ArrowRight size={12} /></button>
+        </CardHeader>
+        <CardContent className="space-y-0 pb-2">
+          {recentPayments.length ? recentPayments.map((payment, index) => {
+            const student = studentById.get(payment.studentId);
+            return <div key={payment.id} className={`flex items-center gap-3 py-2.5 ${index ? "border-t border-line" : ""}`}>
+              <button onClick={() => student && onOpenStudent(student.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Open ${student?.name ?? "student"} profile`}>
+                <Avatar name={student?.name ?? "Student"} size="md" className="!size-[34px] !text-[9px] !bg-stone-violet !text-plum" />
+                <span className="min-w-0"><span className="block truncate text-[11px] font-semibold text-ink">{student?.name ?? "Student"}</span><span className="mt-0.5 block truncate text-[9px] text-muted">{student?.grade ?? "Student"} · {formatDate(payment.paidAt)}</span></span>
+              </button>
+              <span className="hidden rounded-full bg-plum-light px-2 py-1 text-[9px] font-semibold text-plum sm:inline-flex">{payment.method}</span>
+              <span className="w-[76px] shrink-0 text-right text-[11px] font-semibold text-ink">{formatINR(payment.amountMinor)}</span>
+            </div>;
+          }) : <div className="py-8 text-center text-[11px] text-muted">Payment receipts will appear here.</div>}
+        </CardContent>
+      </Card>
+
+      <Card className="min-w-0">
+        <CardHeader className="pb-0">
+          <div><CardTitle>Fees due this month</CardTitle><p className="mt-1 text-[10px] text-muted">Collection progress by class group</p></div>
+          <Badge tone="green">{collectionRate}% collected</Badge>
+        </CardHeader>
+        <CardContent className="pb-4 pt-3">
+          <div className="flex items-baseline justify-between gap-3"><p className="text-[24px] font-bold tracking-[-.045em] text-ink">{formatINR(monthlyFeeTotals.outstandingMinor)}</p><span className="text-[9px] text-muted">outstanding</span></div>
+          <div className="mt-4 space-y-3.5">
+            {gradeGroups.map((group) => <div key={group.label}>
+              <div className="mb-1.5 flex items-center justify-between gap-2 text-[9px]"><span className="text-muted">{group.label}</span><span className="font-semibold text-ink">{group.billed ? `${group.percentage}%` : "—"}</span></div>
+              <div className="h-[7px] overflow-hidden rounded-full bg-river-styx"><div className={`h-full rounded-full ${group.color}`} style={{ width: `${group.percentage}%` }} /></div>
+            </div>)}
+          </div>
+          <button onClick={() => onNavigate("fees")} className="mt-4 inline-flex items-center gap-1 border-t border-line pt-3 text-[9px] font-semibold text-plum hover:underline">Open fee ledger <ArrowRight size={12} /></button>
+        </CardContent>
+      </Card>
     </div>
+
+    <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.42fr)_minmax(360px,.95fr)]">
+      <Card className="min-w-0">
+        <CardHeader className="pb-3"><div><CardTitle>Quick actions</CardTitle><p className="mt-1 text-[10px] text-muted">The everyday tasks, one tap away</p></div></CardHeader>
+        <CardContent className="grid grid-cols-2 gap-2.5 pb-4 sm:grid-cols-4">
+          <ActionTile icon={<UserRoundPlus size={16} />} title="Add student" tone="plum" onClick={onAddStudent} />
+          <ActionTile icon={<ClipboardCheck size={16} />} title="Mark attendance" tone="green" onClick={() => onNavigate("attendance")} />
+          <ActionTile icon={<WalletCards size={16} />} title="Collect fees" tone="amber" onClick={() => onNavigate("fees")} />
+          <ActionTile icon={<MessageCircle size={16} />} title="Send WhatsApp" tone="teal" onClick={() => onNavigate("whatsapp")} />
+        </CardContent>
+      </Card>
+
+      <Card className="min-w-0">
+        <CardHeader className="pb-2"><div><CardTitle>Coming up</CardTitle><p className="mt-1 text-[10px] text-muted">Upcoming institute milestones</p></div><button onClick={() => onNavigate("academics")} className="inline-flex shrink-0 items-center gap-1 text-[9px] font-semibold text-plum hover:underline">View calendar <ArrowRight size={12} /></button></CardHeader>
+        <CardContent className="pb-3">
+          {upcomingEvents.length ? <div className="divide-y divide-line">{upcomingEvents.map((event) => <div key={event.id} className="flex items-center gap-3 py-2.5 first:pt-2">
+            <div className="flex size-[38px] shrink-0 flex-col items-center justify-center rounded-[9px] bg-plum-light text-center"><span className="text-[12px] font-bold leading-none text-plum">{new Intl.DateTimeFormat("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(`${event.date}T12:00:00`))}</span><span className="mt-1 text-[8px] font-semibold uppercase text-muted">{new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(new Date(`${event.date}T12:00:00`))}</span></div>
+            <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-ink">{event.title}</p><p className="mt-0.5 truncate text-[9px] text-muted">{event.subtitle}</p></div>
+            <CalendarDays size={14} className="shrink-0 text-muted" />
+          </div>)}</div> : <div className="flex flex-col items-center py-7 text-center"><span className="flex size-9 items-center justify-center rounded-xl bg-stone-violet text-muted"><Clock3 size={16} /></span><p className="mt-2 text-[10px] font-semibold">Nothing scheduled yet</p><p className="mt-1 text-[9px] text-muted">Tests and fee reminders will appear here.</p></div>}
+        </CardContent>
+      </Card>
+    </div>
+
+    <p className="mt-4 pb-1 text-[9px] text-muted">ClassPing · Simple tools for better-run institutions.</p>
   </div>;
 }
 
-function QuickAction({ label, detail, icon, onClick }: { label: string; detail: string; icon: React.ReactNode; onClick: () => void }) {
-  return <button onClick={onClick} className="group flex min-w-0 flex-col items-start rounded-xl border border-[#eeebe4] bg-[#fdfcf9] p-3 text-left transition hover:-translate-y-0.5 hover:border-[#d6c8dc] hover:bg-[#faf7fb]">
-    <span className="flex size-8 items-center justify-center rounded-lg bg-[#f1eaf3] text-plum transition group-hover:bg-plum group-hover:text-white">{icon}</span>
-    <span className="mt-2.5 text-[10px] font-bold text-ink">{label}</span><span className="mt-0.5 text-[9px] text-muted">{detail}</span>
-  </button>;
+function MetricTile({ label, value, note, icon, tone }: { label: string; value: string; note: string; icon: ReactNode; tone: "plum" | "green" | "teal" | "amber" }) {
+  const tones = {
+    plum: "bg-stone-violet text-plum",
+    green: "bg-middy text-river-styx",
+    teal: "bg-composer text-white",
+    amber: "bg-mulberry text-white",
+  };
+  const noteTones = { plum: "text-plum", green: "text-forest", teal: "text-teal", amber: "text-amber" };
+  return <div className="app-card h-[116px] min-w-0 p-4 transition hover:-translate-y-0.5 hover:shadow-soft">
+    <div className="flex h-[34px] items-center gap-3"><span className={`flex size-[34px] shrink-0 items-center justify-center rounded-[9px] ${tones[tone]}`}>{icon}</span><p className="truncate text-[10px] font-medium text-muted">{label}</p></div>
+    <p className="mt-2 text-[23px] font-bold leading-[29px] tracking-[-.045em] text-ink sm:text-[24px]">{value}</p>
+    <p className={`mt-0.5 truncate text-[9px] font-medium leading-[11px] ${noteTones[tone]}`}>{note}</p>
+  </div>;
 }
 
-function SparkleIcon() { return <TrendingUp size={16} />; }
-function MessageCircleIcon() { return <MessageCircle size={16} />; }
+function AttendanceLine({ label, count, tone }: { label: string; count: number; tone: "green" | "red" | "amber" }) {
+  const colors = { green: "bg-forest", red: "bg-mulberry", amber: "bg-composer" };
+  return <div className="flex items-center gap-2 text-[10px]"><span className={`size-[7px] shrink-0 rounded-full ${colors[tone]}`} /><span className="flex-1 text-muted">{label}</span><span className="font-semibold text-ink">{count}</span></div>;
+}
+
+function ActionTile({ icon, title, tone, onClick }: { icon: ReactNode; title: string; tone: "plum" | "green" | "amber" | "teal"; onClick: () => void }) {
+  const tones = {
+    plum: "bg-stone-violet text-plum",
+    green: "bg-middy text-river-styx",
+    amber: "bg-mulberry text-white",
+    teal: "bg-composer text-white",
+  };
+  return <button onClick={onClick} className="group flex min-h-[92px] flex-col items-start justify-between rounded-[11px] border border-line bg-river-styx p-3 text-left transition hover:-translate-y-0.5 hover:border-middy hover:bg-stone-violet">
+    <span className={`flex size-8 items-center justify-center rounded-[9px] ${tones[tone]} transition group-hover:scale-105`}>{icon}</span>
+    <span className="truncate text-[10px] font-semibold text-ink">{title}</span>
+  </button>;
+}

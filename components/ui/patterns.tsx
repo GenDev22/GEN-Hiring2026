@@ -7,8 +7,8 @@ import type { AttendanceStatus, DeliveryStatus, FeeStatus, StudentStatus } from 
 export function PageHeader({ title, description, eyebrow, actions }: { title: string; description?: string; eyebrow?: string; actions?: ReactNode }) {
   return <div className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
     <div className="min-w-0">
-      {eyebrow ? <div className="eyebrow mb-1.5">{eyebrow}</div> : null}
-      <h1 className="text-[24px] font-bold tracking-[-.045em] text-ink sm:text-[28px]">{title}</h1>
+      {eyebrow ? <div className="mb-2 inline-flex max-w-full items-center gap-2 rounded-full border border-[#e9e5dd] bg-white/80 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[.12em] text-[#777971] shadow-sm"><span className="size-1.5 shrink-0 rounded-full bg-plum" /><span className="truncate">{eyebrow}</span></div> : null}
+      <h1 className="text-[25px] font-bold tracking-[-.05em] text-ink sm:text-[30px]">{title}</h1>
       {description ? <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-muted">{description}</p> : null}
     </div>
     {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
@@ -45,9 +45,10 @@ export function SectionHeading({ title, description, action, className }: { titl
 }
 
 export function Metric({ label, value, change, icon, tone = "plum" }: { label: string; value: string; change?: string; icon: ReactNode; tone?: "plum" | "green" | "teal" | "amber" }) {
-  const colors = { plum: "bg-[#f1eaf3] text-plum", green: "bg-[#e8f2ed] text-forest", teal: "bg-[#e8f2f0] text-teal", amber: "bg-[#fbf1e4] text-amber" };
-  return <div className="app-card min-w-0 p-4 sm:p-5">
-    <div className="flex items-start justify-between gap-3"><p className="text-[11px] font-semibold text-[#74766f]">{label}</p><span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", colors[tone])}>{icon}</span></div>
-    <div className="mt-4 flex items-end justify-between gap-2"><p className="text-[24px] font-bold tracking-[-.045em] text-ink sm:text-[27px]">{value}</p>{change ? <span className="mb-1 rounded-md bg-[#edf4ef] px-1.5 py-1 text-[9px] font-semibold text-forest">{change}</span> : null}</div>
+  const colors = { plum: "bg-plum-light text-plum", green: "bg-forest-light text-forest", teal: "bg-teal-light text-teal", amber: "bg-amber-light text-amber" };
+  return <div className="app-card group h-[116px] min-w-0 overflow-hidden p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-soft">
+    <div className="flex h-[34px] items-center gap-3"><span className={cn("flex size-[34px] shrink-0 items-center justify-center rounded-[9px]", colors[tone])}>{icon}</span><p className="truncate text-[10px] font-medium text-muted">{label}</p></div>
+    <p className="mt-2 truncate text-[23px] font-bold leading-[29px] tracking-[-.045em] text-ink">{value}</p>
+    {change ? <p className="mt-0.5 truncate text-[9px] font-medium leading-[11px] text-muted">{change}</p> : null}
   </div>;
 }
