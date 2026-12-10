@@ -26,40 +26,63 @@
   --button-primary-text: #ffffff;
   --shadow-card: 0 1px 2px rgba(41, 43, 41, .03), 0 5px 18px rgba(41, 43, 41, .035);
   --shadow-soft: 0 8px 28px rgba(41, 43, 41, .08);
-  --palette-middy: #a887ce;
-  --palette-composer: #7b6e7f;
-  --palette-mulberry: #9c526d;
-  --palette-stone: #4d3e50;
-  --palette-jaguar: #292631;
-  --palette-river: #171821;
+  --sky-950: #04202e;
+  --sky-900: #0a3c55;
+  --sky-800: #0f5e83;
+  --sky-700: #1786b4;
+  --sky-400: #4fb3da;
+  --sky-300: #98d5ee;
+  --sky-100: #e1f2fa;
 }
 
 .dashboard-palette {
-  color-scheme: dark;
-  --canvas: var(--palette-river);
-  --surface: var(--palette-jaguar);
-  --ink: #f7f3f9;
-  --muted: #c7bbce;
-  --line: var(--palette-stone);
-  --plum: var(--palette-middy);
-  --plum-rgb: 168 135 206;
-  --plum-dark: var(--palette-composer);
-  --plum-light: var(--palette-stone);
-  --forest: var(--palette-middy);
-  --forest-light: var(--palette-stone);
-  --teal: var(--palette-composer);
-  --teal-light: var(--palette-stone);
-  --amber: var(--palette-mulberry);
-  --amber-light: var(--palette-stone);
-  --danger: var(--palette-mulberry);
-  --danger-light: var(--palette-stone);
-  --neutral: #d5cbd9;
-  --neutral-light: var(--palette-stone);
-  --button-primary-text: var(--palette-river);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, .2), 0 8px 24px rgba(0, 0, 0, .13);
-  --shadow-soft: 0 12px 34px rgba(0, 0, 0, .3);
+  color-scheme: light;
+  --canvas: var(--sky-100);
+  --surface: #ffffff;
+  --ink: var(--sky-950);
+  --muted: var(--sky-800);
+  --line: var(--sky-300);
+  --plum: var(--sky-800);
+  --plum-rgb: 15 94 131;
+  --plum-dark: var(--sky-950);
+  --plum-light: var(--sky-100);
+  --forest: var(--sky-800);
+  --forest-light: var(--sky-100);
+  --teal: var(--sky-800);
+  --teal-light: var(--sky-100);
+  --amber: var(--sky-900);
+  --amber-light: var(--sky-300);
+  --danger: var(--sky-950);
+  --danger-light: var(--sky-100);
+  --neutral: var(--sky-800);
+  --neutral-light: var(--sky-100);
+  --button-primary-text: #ffffff;
+  --shadow-card: 0 1px 2px rgba(4, 32, 46, .035), 0 5px 20px rgba(4, 32, 46, .065);
+  --shadow-soft: 0 10px 30px rgba(4, 32, 46, .12);
   background-color: var(--canvas);
   color: var(--ink);
+}
+
+.dashboard-palette aside {
+  --surface: var(--sky-950);
+  --ink: var(--sky-100);
+  --muted: var(--sky-300);
+  --line: var(--sky-900);
+  --plum: var(--sky-300);
+  --plum-rgb: 152 213 238;
+  --plum-dark: var(--sky-950);
+  --plum-light: var(--sky-800);
+  --forest: var(--sky-300);
+  --forest-light: var(--sky-800);
+  --teal: var(--sky-300);
+  --teal-light: var(--sky-800);
+  --amber: var(--sky-300);
+  --amber-light: var(--sky-800);
+  --danger: var(--sky-100);
+  --danger-light: var(--sky-800);
+  --neutral: var(--sky-100);
+  --neutral-light: var(--sky-800);
+  --button-primary-text: var(--sky-950);
 }
 
 * { box-sizing: border-box; }
@@ -74,22 +97,19 @@ body {
 }
 button, input, textarea, select { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
-::selection { background: #e9dced; color: #432e4f; }
-:focus-visible { outline: 3px solid rgba(168, 135, 206, .42); outline-offset: 2px; }
+::selection { background: #98d5ee; color: #04202e; }
+:focus-visible { outline: 3px solid rgb(var(--plum-rgb) / .38); outline-offset: 2px; }
 
-.dashboard-palette ::selection { background: var(--palette-middy); color: var(--palette-river); }
+.dashboard-palette ::selection { background: var(--sky-700); color: #ffffff; }
 .dashboard-palette [class~="bg-white"] { background-color: var(--surface); }
-.dashboard-palette .text-plum,
-.dashboard-palette .text-forest { color: #d7c2f0; }
-.dashboard-palette .text-teal { color: #d0c4d8; }
-.dashboard-palette .text-amber,
-.dashboard-palette .text-danger { color: #efb8ca; }
 .dashboard-palette .skeleton {
-  background: linear-gradient(90deg, var(--palette-jaguar) 25%, var(--palette-stone) 45%, var(--palette-jaguar) 65%);
+  background: linear-gradient(90deg, var(--sky-100) 25%, var(--sky-300) 45%, var(--sky-100) 65%);
   background-size: 300% 100%;
 }
-.dashboard-palette * { scrollbar-color: var(--palette-composer) var(--palette-jaguar); }
-.dashboard-palette *::-webkit-scrollbar-thumb { background: var(--palette-composer); border-color: var(--palette-jaguar); }
+.dashboard-palette * { scrollbar-color: var(--sky-300) var(--sky-100); }
+.dashboard-palette *::-webkit-scrollbar-thumb { background: var(--sky-300); border-color: var(--sky-100); }
+.dashboard-palette aside * { scrollbar-color: var(--sky-800) var(--sky-950); }
+.dashboard-palette aside *::-webkit-scrollbar-thumb { background: var(--sky-800); border-color: var(--sky-950); }
 
 @layer components {
   .app-card { @apply rounded-[14px] border border-line bg-surface shadow-card; }

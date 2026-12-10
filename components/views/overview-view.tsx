@@ -78,10 +78,10 @@ export function OverviewView({ onNavigate, onOpenStudent, onAddStudent }: {
     .slice(0, 4);
 
   const gradeGroups = [
-    { label: "Class 1–3", min: 1, max: 3, color: "bg-middy" },
-    { label: "Class 4–6", min: 4, max: 6, color: "bg-composer" },
-    { label: "Class 7–9", min: 7, max: 9, color: "bg-mulberry" },
-    { label: "Class 10–12", min: 10, max: 12, color: "bg-mulberry" },
+    { label: "Class 1–3", min: 1, max: 3, color: "bg-skybrand-700" },
+    { label: "Class 4–6", min: 4, max: 6, color: "bg-skybrand-800" },
+    { label: "Class 7–9", min: 7, max: 9, color: "bg-skybrand-400" },
+    { label: "Class 10–12", min: 10, max: 12, color: "bg-skybrand-300" },
   ].map((group) => {
     const groupStudentIds = new Set(data.students.filter((student) => {
       const grade = Number.parseInt(student.grade.match(/\d+/)?.[0] ?? "0", 10);
@@ -149,17 +149,17 @@ export function OverviewView({ onNavigate, onOpenStudent, onAddStudent }: {
           <div className="mt-2 h-[166px] w-full" role="img" aria-label="Fee collections over the last seven days">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={collectionTrend} margin={{ top: 8, right: 8, left: 2, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#4d3e50" strokeDasharray="3 5" />
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "#c7bbce", fontSize: 9 }} dy={7} />
+                <CartesianGrid vertical={false} stroke="#98d5ee" strokeDasharray="3 5" />
+                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "#0f5e83", fontSize: 9 }} dy={7} />
                 <YAxis hide />
                 <Tooltip
-                  cursor={{ fill: "rgba(168, 135, 206, .1)" }}
-                  contentStyle={{ backgroundColor: "#292631", border: "1px solid #4d3e50", borderRadius: 10, color: "#f7f3f9", boxShadow: "0 12px 28px rgba(0,0,0,.3)", fontSize: 11 }}
+                  cursor={{ fill: "rgba(23, 134, 180, .1)" }}
+                  contentStyle={{ backgroundColor: "#ffffff", border: "1px solid #98d5ee", borderRadius: 10, color: "#04202e", boxShadow: "0 10px 28px rgba(4,32,46,.12)", fontSize: 11 }}
                   formatter={(value) => [formatINR(Number(value)), "Collected"]}
                   labelFormatter={(label, payload) => payload?.[0]?.payload?.date ? formatDate(payload[0].payload.date, { year: "numeric" }) : label}
                 />
                 <Bar dataKey="amountMinor" radius={[7, 7, 2, 2]} maxBarSize={44}>
-                  {collectionTrend.map((day, index) => <Cell key={day.date} fill={index === collectionTrend.length - 1 ? "#a887ce" : "#7b6e7f"} />)}
+                  {collectionTrend.map((day, index) => <Cell key={day.date} fill={index === collectionTrend.length - 1 ? "#1786b4" : "#98d5ee"} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -176,8 +176,8 @@ export function OverviewView({ onNavigate, onOpenStudent, onAddStudent }: {
           <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
             <div className="relative size-[116px] shrink-0" role="img" aria-label={`${attendanceRate}% attendance today`}>
               <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#4d3e50" strokeWidth="10" />
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#a887ce" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(attendanceRate / 100) * 263.9} 263.9`} />
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#e1f2fa" strokeWidth="10" />
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#0f5e83" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(attendanceRate / 100) * 263.9} 263.9`} />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-[21px] font-bold tracking-[-.05em] text-ink">{todayAttendance.length ? `${attendanceRate}%` : "—"}</span><span className="mt-0.5 text-[9px] text-muted">present</span></div>
             </div>
@@ -206,7 +206,7 @@ export function OverviewView({ onNavigate, onOpenStudent, onAddStudent }: {
             const student = studentById.get(payment.studentId);
             return <div key={payment.id} className={`flex items-center gap-3 py-2.5 ${index ? "border-t border-line" : ""}`}>
               <button onClick={() => student && onOpenStudent(student.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Open ${student?.name ?? "student"} profile`}>
-                <Avatar name={student?.name ?? "Student"} size="md" className="!size-[34px] !text-[9px] !bg-stone-violet !text-plum" />
+                <Avatar name={student?.name ?? "Student"} size="md" className="!size-[34px] !text-[9px] !bg-skybrand-100 !text-skybrand-800" />
                 <span className="min-w-0"><span className="block truncate text-[11px] font-semibold text-ink">{student?.name ?? "Student"}</span><span className="mt-0.5 block truncate text-[9px] text-muted">{student?.grade ?? "Student"} · {formatDate(payment.paidAt)}</span></span>
               </button>
               <span className="hidden rounded-full bg-plum-light px-2 py-1 text-[9px] font-semibold text-plum sm:inline-flex">{payment.method}</span>
@@ -226,7 +226,7 @@ export function OverviewView({ onNavigate, onOpenStudent, onAddStudent }: {
           <div className="mt-4 space-y-3.5">
             {gradeGroups.map((group) => <div key={group.label}>
               <div className="mb-1.5 flex items-center justify-between gap-2 text-[9px]"><span className="text-muted">{group.label}</span><span className="font-semibold text-ink">{group.billed ? `${group.percentage}%` : "—"}</span></div>
-              <div className="h-[7px] overflow-hidden rounded-full bg-river-styx"><div className={`h-full rounded-full ${group.color}`} style={{ width: `${group.percentage}%` }} /></div>
+              <div className="h-[7px] overflow-hidden rounded-full bg-skybrand-100"><div className={`h-full rounded-full ${group.color}`} style={{ width: `${group.percentage}%` }} /></div>
             </div>)}
           </div>
           <button onClick={() => onNavigate("fees")} className="mt-4 inline-flex items-center gap-1 border-t border-line pt-3 text-[9px] font-semibold text-plum hover:underline">Open fee ledger <ArrowRight size={12} /></button>
@@ -252,7 +252,7 @@ export function OverviewView({ onNavigate, onOpenStudent, onAddStudent }: {
             <div className="flex size-[38px] shrink-0 flex-col items-center justify-center rounded-[9px] bg-plum-light text-center"><span className="text-[12px] font-bold leading-none text-plum">{new Intl.DateTimeFormat("en-IN", { day: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(`${event.date}T12:00:00`))}</span><span className="mt-1 text-[8px] font-semibold uppercase text-muted">{new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(new Date(`${event.date}T12:00:00`))}</span></div>
             <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-ink">{event.title}</p><p className="mt-0.5 truncate text-[9px] text-muted">{event.subtitle}</p></div>
             <CalendarDays size={14} className="shrink-0 text-muted" />
-          </div>)}</div> : <div className="flex flex-col items-center py-7 text-center"><span className="flex size-9 items-center justify-center rounded-xl bg-stone-violet text-muted"><Clock3 size={16} /></span><p className="mt-2 text-[10px] font-semibold">Nothing scheduled yet</p><p className="mt-1 text-[9px] text-muted">Tests and fee reminders will appear here.</p></div>}
+          </div>)}</div> : <div className="flex flex-col items-center py-7 text-center"><span className="flex size-9 items-center justify-center rounded-xl bg-skybrand-100 text-muted"><Clock3 size={16} /></span><p className="mt-2 text-[10px] font-semibold">Nothing scheduled yet</p><p className="mt-1 text-[9px] text-muted">Tests and fee reminders will appear here.</p></div>}
         </CardContent>
       </Card>
     </div>
@@ -263,10 +263,10 @@ export function OverviewView({ onNavigate, onOpenStudent, onAddStudent }: {
 
 function MetricTile({ label, value, note, icon, tone }: { label: string; value: string; note: string; icon: ReactNode; tone: "plum" | "green" | "teal" | "amber" }) {
   const tones = {
-    plum: "bg-stone-violet text-plum",
-    green: "bg-middy text-river-styx",
-    teal: "bg-composer text-white",
-    amber: "bg-mulberry text-white",
+    plum: "bg-skybrand-100 text-skybrand-800",
+    green: "bg-skybrand-300 text-skybrand-950",
+    teal: "bg-skybrand-400 text-skybrand-950",
+    amber: "bg-skybrand-800 text-white",
   };
   const noteTones = { plum: "text-plum", green: "text-forest", teal: "text-teal", amber: "text-amber" };
   return <div className="app-card h-[116px] min-w-0 p-4 transition hover:-translate-y-0.5 hover:shadow-soft">
@@ -277,18 +277,18 @@ function MetricTile({ label, value, note, icon, tone }: { label: string; value: 
 }
 
 function AttendanceLine({ label, count, tone }: { label: string; count: number; tone: "green" | "red" | "amber" }) {
-  const colors = { green: "bg-forest", red: "bg-mulberry", amber: "bg-composer" };
+  const colors = { green: "bg-skybrand-800", red: "bg-skybrand-950", amber: "bg-skybrand-400" };
   return <div className="flex items-center gap-2 text-[10px]"><span className={`size-[7px] shrink-0 rounded-full ${colors[tone]}`} /><span className="flex-1 text-muted">{label}</span><span className="font-semibold text-ink">{count}</span></div>;
 }
 
 function ActionTile({ icon, title, tone, onClick }: { icon: ReactNode; title: string; tone: "plum" | "green" | "amber" | "teal"; onClick: () => void }) {
   const tones = {
-    plum: "bg-stone-violet text-plum",
-    green: "bg-middy text-river-styx",
-    amber: "bg-mulberry text-white",
-    teal: "bg-composer text-white",
+    plum: "bg-skybrand-100 text-skybrand-800",
+    green: "bg-skybrand-300 text-skybrand-950",
+    amber: "bg-skybrand-800 text-white",
+    teal: "bg-skybrand-900 text-white",
   };
-  return <button onClick={onClick} className="group flex min-h-[92px] flex-col items-start justify-between rounded-[11px] border border-line bg-river-styx p-3 text-left transition hover:-translate-y-0.5 hover:border-middy hover:bg-stone-violet">
+  return <button onClick={onClick} className="group flex min-h-[92px] flex-col items-start justify-between rounded-[11px] border border-line bg-surface p-3 text-left transition hover:-translate-y-0.5 hover:border-skybrand-700 hover:bg-skybrand-100">
     <span className={`flex size-8 items-center justify-center rounded-[9px] ${tones[tone]} transition group-hover:scale-105`}>{icon}</span>
     <span className="truncate text-[10px] font-semibold text-ink">{title}</span>
   </button>;

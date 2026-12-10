@@ -98,8 +98,8 @@ export function ClassPingApp() {
               </div> : null}
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="hidden items-center gap-1 rounded-full bg-plum-light px-2.5 py-1.5 text-[9px] font-semibold text-plum sm:inline-flex"><span className={`size-1.5 rounded-full ${mode === "demo" ? "bg-middy" : "bg-forest"}`} />{mode === "demo" ? "DEMO" : "LIVE"}</span>
-              <Button variant="ghost" size="icon" aria-label={`Notifications, ${pendingCount} pending`} onClick={() => setNotificationsOpen(true)} className="relative"><Bell size={17} />{pendingCount > 0 ? <span className="absolute right-[7px] top-[7px] size-1.5 rounded-full border border-surface bg-mulberry" /> : null}</Button>
+              <span className="hidden items-center gap-1 rounded-full bg-plum-light px-2.5 py-1.5 text-[9px] font-semibold text-plum sm:inline-flex"><span className={`size-1.5 rounded-full ${mode === "demo" ? "bg-skybrand-700" : "bg-skybrand-800"}`} />{mode === "demo" ? "DEMO" : "LIVE"}</span>
+              <Button variant="ghost" size="icon" aria-label={`Notifications, ${pendingCount} pending`} onClick={() => setNotificationsOpen(true)} className="relative"><Bell size={17} />{pendingCount > 0 ? <span className="absolute right-[7px] top-[7px] size-1.5 rounded-full border border-surface bg-skybrand-900" /> : null}</Button>
               <Button onClick={handleAddStudent} aria-label="Add a student" className="ml-1 h-[36px] gap-1.5 rounded-[9px] bg-plum px-3 text-[10px] font-semibold text-button-primary shadow-none hover:bg-plum-dark"><Plus size={14} /><span className="hidden sm:inline">Student</span></Button>
               <button onClick={() => setAccountOpen((value) => !value)} className="ml-1 flex items-center gap-2 rounded-xl p-1.5 pl-2 transition hover:bg-line" aria-expanded={accountOpen} aria-label="Account menu">
                 <span className="flex size-8 items-center justify-center rounded-full bg-plum-light text-[10px] font-bold text-plum">SD</span>
