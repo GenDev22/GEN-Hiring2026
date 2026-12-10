@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 
 const tones = {
-  neutral: "bg-[#f2f0eb] text-[#656861] ring-[#e7e4dc]",
-  plum: "bg-[#f1eaf3] text-[#674878] ring-[#e9dced]",
-  green: "bg-[#e8f2ed] text-[#296653] ring-[#d9eae1]",
-  teal: "bg-[#e8f2f0] text-[#337d73] ring-[#d8e9e6]",
-  amber: "bg-[#fbf1e4] text-[#9a5c1d] ring-[#f2e3ce]",
-  red: "bg-[#f9eae8] text-[#a9443d] ring-[#f0d8d5]",
+  neutral: "bg-neutral-light text-neutral ring-line",
+  plum: "bg-plum-light text-plum ring-line",
+  green: "bg-forest-light text-forest ring-line",
+  teal: "bg-teal-light text-teal ring-line",
+  amber: "bg-amber-light text-amber ring-line",
+  red: "bg-danger-light text-danger ring-line",
 } as const;
 
 export function Badge({ children, tone = "neutral", className }: { children: React.ReactNode; tone?: keyof typeof tones; className?: string }) {

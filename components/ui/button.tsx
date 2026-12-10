@@ -5,11 +5,11 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-plum text-white shadow-sm hover:bg-plum-dark focus-visible:ring-plum/30",
-  secondary: "border border-line bg-white text-ink hover:bg-stone-50",
-  ghost: "bg-transparent text-[#656861] hover:bg-[#f3f1eb] hover:text-ink",
-  danger: "bg-[#a9443d] text-white hover:bg-[#913a34]",
-  success: "bg-forest text-white hover:bg-[#215744]",
+  primary: "bg-plum text-button-primary shadow-sm hover:bg-plum-dark focus-visible:ring-plum/30",
+  secondary: "border border-line bg-surface text-ink hover:bg-line",
+  ghost: "bg-transparent text-muted hover:bg-line hover:text-ink",
+  danger: "bg-danger text-white hover:brightness-110",
+  success: "bg-forest text-button-primary hover:brightness-110",
 };
 const sizes: Record<Size, string> = {
   sm: "h-8 rounded-lg px-3 text-xs",
